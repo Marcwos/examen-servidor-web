@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cliente WebSocket - Test</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .connected {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .disconnected {
+            background-color: #f44336;
+            color: white;
+        }
+        .notification {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .notification-header {
+            font-weight: bold;
+            color: #1976D2;
+            margin-bottom: 5px;
+        }
+        .notification-data {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        #notifications {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        button {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔔 Cliente WebSocket - Notificaciones</h1>
+        
+        <div id="status" class="status disconnected">
+            Desconectado
+        </div>
+
+        <button onclick="clearNotifications()">Limpiar Notificaciones</button>
+
+        <h2>Notificaciones Recibidas:</h2>
+        <div id="notifications"></div>
+    </div>
+
+    <script>
+        const socket = io('http://localhost:3002');
+        const statusDiv = document.getElementById('status');
+        const notificationsDiv = document.getElementById('notifications');
+        let notificationCount = 0;
+
+        socket.on('connect', () => {
+            console.log('Conectado al servidor WebSocket');
+            statusDiv.textContent = '✅ Conectado';
+            statusDiv.className = 'status connected';
+        });
+
+        socket.on('disconnect', () => {
+            console.log('Desconectado del servidor WebSocket');
+            statusDiv.textContent = '❌ Desconectado';
+            statusDiv.className = 'status disconnected';
+        });
+
+        socket.on('notificacion', (data) => {
+            console.log('Notificación recibida:', data);
+            notificationCount++;
+            
+            const notificationElement = document.createElement('div');
+            notificationElement.className = 'notification';
+            
+            const operationEmoji = {
+                'create': '➕',
+                'update': '✏️',
+                'delete': '🗑️'
+            };
+
+            const entityEmoji = {
+                'usuario': '👤',
+                'carrera': '🏃',
+                'inscripcion': '📝'
+            };
+
+            notificationElement.innerHTML = `
+                <div class="notification-header">
+                    ${operationEmoji[data.operation] || '📢'} 
+                    ${entityEmoji[data.entity] || '📄'}
+                    Notificación #${notificationCount}: ${data.operation.toUpperCase()} - ${data.entity.toUpperCase()}
+                </div>
+                <div>ID: ${data.id || 'N/A'}</div>
+                <div>Timestamp: ${data.timestamp}</div>
+                <div class="notification-data">
+                    ${JSON.stringify(data.data, null, 2)}
+                </div>
+            `;
+            
+            notificationsDiv.insertBefore(notificationElement, notificationsDiv.firstChild);
+        });
+
+        function clearNotifications() {
+            notificationsDiv.innerHTML = '';
+            notificationCount = 0;
+        }
+    </script>
+</body>
+</html>
